@@ -3,6 +3,14 @@ import * as https from 'node:https'
 
 import { API, RPCCommand } from './API'
 import { ClientOption } from './ClientOption'
+import type {
+	AddressType,
+	PosInfo,
+	PqInfo,
+	SmsgIdentity,
+	SmsgSendOptions,
+	SmsgSendResult,
+} from './ForkRPC'
 import { Peer } from './Peer'
 import { RPCErrorCode } from './RPCErrorCode'
 import { RPCResponse } from './RPCResponse'
@@ -185,5 +193,50 @@ export class Client extends API {
 
 	getPeerInfo(): Promise<Peer[]> {
 		return this.call<Peer[]>('getpeerinfo')
+	}
+
+	getNewAddress(label = '', type?: AddressType): Promise<string> {
+		return type === undefined
+			? this.call<string>('getnewaddress', label)
+			: this.call<string>('getnewaddress', label, type)
+	}
+
+	getNewPqAddress(label = ''): Promise<string> {
+		return this.call<string>('getnewpqaddress', label)
+	}
+
+	getPqInfo(): Promise<PqInfo> {
+		return this.call<PqInfo>('getpqinfo')
+	}
+
+	getPosInfo(): Promise<PosInfo> {
+		return this.call<PosInfo>('getposinfo')
+	}
+
+	createSmsgIdentity(label?: string): Promise<SmsgIdentity> {
+		return label === undefined
+			? this.call<SmsgIdentity>('smsgnewaddress')
+			: this.call<SmsgIdentity>('smsgnewaddress', label)
+	}
+
+	getSmsgPublicKey(address: string): Promise<SmsgIdentity> {
+		return this.call<SmsgIdentity>('smsggetpubkey', address)
+	}
+
+	sendSmsg(
+		fromAddress: string,
+		recipient: string,
+		message: string,
+		{ daysRetention = 31, testFee = false }: SmsgSendOptions = {}
+	): Promise<SmsgSendResult> {
+		return this.call<SmsgSendResult>(
+			'smsgsend',
+			fromAddress,
+			recipient,
+			message,
+			true,
+			daysRetention,
+			testFee
+		)
 	}
 }

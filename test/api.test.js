@@ -6,9 +6,9 @@ const test = require('node:test')
 const { Client, RPC_COMMANDS } = require('../dist')
 
 test('command catalog matches the current verged registration inventory', () => {
-	assert.equal(RPC_COMMANDS.length, 170)
+	assert.equal(RPC_COMMANDS.length, 183)
 	assert.equal(new Set(RPC_COMMANDS).size, RPC_COMMANDS.length)
-	assert.equal(RPC_COMMANDS.filter(command => command.startsWith('smsg')).length, 19)
+	assert.equal(RPC_COMMANDS.filter(command => command.startsWith('smsg')).length, 20)
 	assert.equal(RPC_COMMANDS.includes('flushsmgsdb'), true)
 })
 
@@ -118,4 +118,43 @@ test('call dispatches every supported RPC command', async t => {
 	}
 
 	assert.deepEqual(receivedCommands, RPC_COMMANDS)
+})
+
+test('fork helpers forward types, wallet paths, and paid messaging options', async t => {
+	const sent = []
+	const server = http.createServer(async (request, response) => {
+		const chunks = []
+		for await (const chunk of request) {
+			chunks.push(chunk)
+		}
+		const rpc = JSON.parse(Buffer.concat(chunks))
+		sent.push([request.url, rpc.method, rpc.params])
+		response.end(JSON.stringify({ id: rpc.id, result: 'ok', error: null }))
+	})
+	await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+	t.after(() => server.close())
+
+	const walletPath = '/wallet/integration%20wallet'
+	const client = new Client({ host: '127.0.0.1', port: server.address().port, path: walletPath })
+	await client.getNewAddress('customer', 'legacy')
+	await client.getNewAddress()
+	await client.getNewPqAddress('PQ customer')
+	await client.getPqInfo()
+	await client.getPosInfo()
+	await client.createSmsgIdentity()
+	await client.getSmsgPublicKey('from')
+	await client.sendSmsg('from', 'QXchat1', 'quote', { daysRetention: 7, testFee: true })
+	await client.sendSmsg('from', 'QXchat1', 'message')
+
+	assert.deepEqual(sent, [
+		[walletPath, 'getnewaddress', ['customer', 'legacy']],
+		[walletPath, 'getnewaddress', ['']],
+		[walletPath, 'getnewpqaddress', ['PQ customer']],
+		[walletPath, 'getpqinfo', []],
+		[walletPath, 'getposinfo', []],
+		[walletPath, 'smsgnewaddress', []],
+		[walletPath, 'smsggetpubkey', ['from']],
+		[walletPath, 'smsgsend', ['from', 'QXchat1', 'quote', true, 7, true]],
+		[walletPath, 'smsgsend', ['from', 'QXchat1', 'message', true, 31, false]],
+	])
 })

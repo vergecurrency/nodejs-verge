@@ -31,44 +31,44 @@ jobs:
     - run: npm test
 
   verged-integration:
-    name: Verge Core v26.7 integration
+    name: Verge Core v27.1.0 integration
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      VERGE_ARCHIVE_SHA256: f1476ac7e5a5d5ccfac1d2c79104c4cf4cf62de979e45448c33d180dfee34799
+      VERGE_ARCHIVE_SHA256: adaccd86866b49b38a66291ef258e0c1eaecb2449cbc41d207d3e1997a5abde4
 
     steps:
     - uses: actions/checkout@v4
     - name: Configure temporary paths
       run: |
-        echo "VERGE_ARCHIVE=$RUNNER_TEMP/verge-ubuntu24-appimages-v26.7.zip" >> "$GITHUB_ENV"
-        echo "VERGE_BIN_DIR=$RUNNER_TEMP/verge-v26.7" >> "$GITHUB_ENV"
+        echo "VERGE_ARCHIVE=$RUNNER_TEMP/verge-ubuntu24-appimages-v27.1.0.zip" >> "$GITHUB_ENV"
+        echo "VERGE_BIN_DIR=$RUNNER_TEMP/verge-v27.1.0" >> "$GITHUB_ENV"
         echo "VERGE_DATA_DIR=$RUNNER_TEMP/verged-data" >> "$GITHUB_ENV"
     - uses: actions/setup-node@v4
       with:
         node-version: 20.x
         cache: npm
     - run: npm ci
-    - name: Cache Verge Core v26.7
+    - name: Cache Verge Core v27.1.0
       id: cache-verge
       uses: actions/cache@v4
       with:
         path: ${{ env.VERGE_ARCHIVE }}
-        key: verge-core-v26.7-ubuntu24-${{ env.VERGE_ARCHIVE_SHA256 }}
-    - name: Download Verge Core v26.7
+        key: verge-core-v27.1.0-ubuntu24-${{ env.VERGE_ARCHIVE_SHA256 }}
+    - name: Download Verge Core v27.1.0
       if: steps.cache-verge.outputs.cache-hit != 'true'
       run: |
         curl --fail --location --retry 3 \
           --output "$VERGE_ARCHIVE" \
-          https://github.com/vergecurrency/verge/releases/download/v26.7/verge-ubuntu24-appimages.zip
+          https://github.com/vergecurrency/verge/releases/download/v27.1.0/verge-ubuntu24-appimages.zip
     - name: Verify and extract Verge Core
       run: |
         echo "$VERGE_ARCHIVE_SHA256  $VERGE_ARCHIVE" | sha256sum --check --strict
         mkdir -p "$VERGE_BIN_DIR"
         unzip -q "$VERGE_ARCHIVE" -d "$VERGE_BIN_DIR"
         chmod +x "$VERGE_BIN_DIR"/*.AppImage
-    - name: Start verged in regtest with default RPC settings
+    - name: Start verged with regtest PoS activation
       run: |
         mkdir -p "$VERGE_DATA_DIR"
         APPIMAGE_EXTRACT_AND_RUN=1 "$VERGE_BIN_DIR/verged-x86_64.AppImage" \
@@ -79,6 +79,10 @@ jobs:
           -connect=0 \
           -dnsseed=0 \
           -discover=0 \
+          -without-tor \
+          -posactivationheight=1500 \
+          -smsg=1 \
+          -txindex=1 \
           -listen=0
         for attempt in {1..60}; do
           if APPIMAGE_EXTRACT_AND_RUN=1 "$VERGE_BIN_DIR/verge-cli-x86_64.AppImage" \

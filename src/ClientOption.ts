@@ -9,6 +9,7 @@ export type PassphraseCallback = (
 export interface ClientOption {
 	host?: string
 	port?: number
+	path?: string
 	method?: string
 	user?: string
 	pass?: string
