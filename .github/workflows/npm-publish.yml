@@ -1,15 +1,16 @@
 name: Publish Verge RPC client to npm
 
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - 'v[0-9]*'
 
 permissions:
   contents: read
 
 jobs:
   build:
-    if: github.repository == 'vergecurrency/nodejs-verge'
+    if: github.repository == 'vergecurrency/nodejs-verge' && !github.event.deleted
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,6 +19,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Check release version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match package version $version" >&2
+            exit 1
+          fi
       - run: npm ci
       - run: npm test
       - name: Pack npm release
@@ -48,5 +56,9 @@ jobs:
         env:
           # Used for the first release, before Trusted Publishing is configured.
           NODE_AUTH_TOKEN: ${{ secrets.VERGECURRENCY_NPM_TOKEN }}
-          NPM_DIST_TAG: ${{ github.event.release.prerelease && 'next' || 'latest' }}
-        run: npm publish "$RUNNER_TEMP"/npm-package/vergecurrency-nodejs-verge-*.tgz --ignore-scripts --tag "$NPM_DIST_TAG"
+        run: |
+          args=(--ignore-scripts)
+          if [[ "${GITHUB_REF_NAME%%+*}" == *-* ]]; then
+            args+=(--tag next)
+          fi
+          npm publish "$RUNNER_TEMP"/npm-package/vergecurrency-nodejs-verge-*.tgz "${args[@]}"
