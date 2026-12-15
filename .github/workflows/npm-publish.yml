@@ -53,9 +53,6 @@ jobs:
           name: npm-package
           path: ${{ runner.temp }}/npm-package
       - name: Publish to npm
-        env:
-          # Used for the first release, before Trusted Publishing is configured.
-          NODE_AUTH_TOKEN: ${{ secrets.VERGECURRENCY_NPM_TOKEN }}
         run: |
           args=(--ignore-scripts)
           if [[ "${GITHUB_REF_NAME%%+*}" == *-* ]]; then
