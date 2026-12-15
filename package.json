@@ -1,11 +1,15 @@
 {
-	"name": "nodejs-verge",
+	"name": "@vergecurrency/nodejs-verge",
 	"version": "0.0.4",
 	"description": "NodeJS typescript RPC client for VERGE currency",
 	"keywords": [
 		"verge"
 	],
-	"repository": "git://github.com/vergecurrency/nodejs-verge.git",
+	"repository": "git+https://github.com/vergecurrency/nodejs-verge.git",
+	"publishConfig": {
+		"registry": "https://registry.npmjs.org/",
+		"access": "public"
+	},
 	"author": "VERGE",
 	"main": "dist/index.js",
 	"types": "dist/index.d.ts",

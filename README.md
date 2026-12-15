@@ -21,13 +21,13 @@ Node.js and TypeScript JSON-RPC client for Verge Core. Originally based on the K
 Node.js 20 or newer and a running [Verge Core](https://github.com/vergecurrency/verge) node with JSON-RPC enabled. Use the updated [Verge Core v27.1.0 release](https://github.com/vergecurrency/verge/releases/tag/v27.1.0) or a compatible later release for the PQPoS and PQ secure messaging examples.
 
 ```sh
-npm install nodejs-verge
+npm install @vergecurrency/nodejs-verge
 ```
 
 ## Connect to a node
 
 ```js
-const { Client } = require('nodejs-verge')
+const { Client } = require('@vergecurrency/nodejs-verge')
 
 const verge = new Client({
   host: '127.0.0.1',
